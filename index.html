@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surprise me</title>
+<meta name="description" content="An interactive 3D artwork about the technological singularity. The visitor steers through a branching tree in hyperbolic space while a small predictor learns their choices and draws its guesses as branches; whatever it failed to predict turns to colour on a white ground. Also: mind-reading machine, WebGL art, hyperbolic tree, information theory.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f6f6f5;--ink:#17161b;--soft:#65626c;--line:#d5d3d6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:16px/1.5 "Familjen Grotesk","Avenir Next","Segoe UI",sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+[hidden]{display:none!important}
+#say{position:fixed;left:clamp(16px,4vw,56px);top:clamp(18px,5vh,52px);width:min(21ch,calc(100vw - 32px));margin:0;pointer-events:none;font-size:clamp(25px,3.3vw,44px);line-height:1.1;letter-spacing:-.018em;font-weight:500;text-wrap:balance;transition:opacity .45s}
+#say small{display:block;margin-top:.9em;max-width:32ch;font-size:clamp(16px,1.35vw,18px);line-height:1.42;letter-spacing:0;font-weight:400;color:#48454f;text-wrap:pretty}
+#say.off{opacity:0}
+#acts{position:fixed;left:clamp(16px,4vw,56px);bottom:132px;display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+#acts button{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--ink);color:#fff;font-weight:500}
+#acts button+button{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+#top{position:fixed;right:clamp(8px,3.2vw,44px);top:clamp(8px,2.6vh,28px);display:flex}
+#top button{min-height:44px;padding:0 12px;border:0;background:none;color:#48454f}
+#top button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#go button{position:fixed;left:0;top:0;width:64px;height:44px;margin:-22px 0 0 -32px;border:0;padding:0;background:none;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;transition:opacity .25s;will-change:transform}
+#go button span{display:inline-block;padding:1px 8px;border-radius:12px;background:rgba(255,255,255,.86)}
+#go button:hover span,#go button.near span{background:var(--ink);color:#fff}
+#go.off button{opacity:0;pointer-events:none}
+#foot{position:fixed;left:clamp(16px,4vw,56px);right:clamp(16px,4vw,56px);bottom:20px;height:92px;display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:20px;align-items:end;pointer-events:none}
+#trace{width:100%;height:68px;display:block}
+#tally{margin:0;grid-column:1/-1;grid-row:1;font-size:15px;color:#48454f;font-variant-numeric:tabular-nums;height:22px;white-space:nowrap}
+#foot svg{width:52px;height:52px;justify-self:end;overflow:visible}
+:focus-visible{outline:3px solid #2b3bd8;outline-offset:2px;border-radius:12px}
+dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:18px;padding:clamp(22px,4vw,38px);background:#fff;color:var(--ink)}
+dialog::backdrop{background:rgba(246,246,245,.82)}
+dialog h2{margin:0 0 .5em;font-size:32px;line-height:1.05;letter-spacing:-.015em;font-weight:600}
+dialog p{margin:0 0 .9em;max-width:62ch}
+dialog button{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--ink);color:#fff;font-weight:500}
+@media(max-width:640px){#acts{bottom:128px}#top{top:4px;right:4px}#say{top:58px;width:calc(100vw - 32px)}#say small{max-width:38ch}}
+@media(max-height:480px){#say{font-size:22px}#say small{font-size:15px;margin-top:.5em}#foot{bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A branching structure. Each of its four nearest branches is a choice; the thickest is the one the predictor expects."></canvas>
+<h1 id="say" aria-live="polite">You said “surprise me.”<small>From my side, that’s backwards. Pick a branch: click one, or use the arrow keys.</small></h1>
+<div id="go" role="group" aria-label="Choose a direction"></div>
+<div id="acts" hidden><button id="more">Keep going</button><button id="again">Start over</button></div>
+<div id="top"><button id="snd" aria-pressed="true">Sound on</button><button id="abt">What is this?</button></div>
+<div id="foot"><p id="tally"></p><canvas id="trace" aria-hidden="true"></canvas>
+<svg viewBox="-30 -30 60 60" role="img" aria-label="The artist’s signature: a square loop with one side left open until you close it"><g fill="none" stroke-width="7" stroke-linecap="butt"><path id="open" stroke="#17161b" stroke-linejoin="miter"/><path id="yours" stroke="none"/></g></svg></div>
+<dialog id="about">
+<h2 tabindex="-1" autofocus style="outline:0">Surprise me</h2>
+<p>The singularity is usually described as the point beyond which people can’t predict what machines will do. This piece looks at it from the other side, where the thing that can’t be predicted is you.</p>
+<p>A small predictor starts out knowing nothing and learns from your choices alone. Before each one it commits to a forecast, and the forecast is the picture: the cross-section of a branch is the probability it gives that future, five choices deep. Its surprise is measured in bits, and only surprise has colour. What it expected stays white.</p>
+<p>When it carries on without you it always takes the branch it finds likeliest. Every step takes 93% as long as the one before, so endlessly many would fit inside about nine seconds. It really does compute the number of steps it shows. When you return, it discards what it learned alone.</p>
+<p>The tree is drawn in hyperbolic space, which has room for futures that multiply at every step. You are always at the centre, and the edge never gets closer. At the end the space is flattened, so that you can see your whole path at once, with the first sixty or so steps I took alone.</p>
+<p>The mark in the corner is the artist’s signature: the loop I draw when I’m left alone, with one side left open. Yours is the side that closes it.</p>
+<p>Your choices stay on this page. Nothing is recorded or sent.</p>
+<button id="shut">Close</button>
+</dialog>
+<script src="js/mind.js"></script>
+<script src="js/space.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
